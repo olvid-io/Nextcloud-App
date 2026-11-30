@@ -3,6 +3,7 @@
 namespace OCA\Olvid\Utils\Context;
 
 use Exception;
+use OCA\Olvid\AppInfo\Application;
 use OCA\Olvid\Utils\Context\OlvidServer\InternalErrorException;
 use OCA\Olvid\Utils\Context\OlvidServer\InvalidConfigurationException;
 use OCA\Olvid\Utils\Context\OlvidServer\InvalidDirectoryKeyException;
@@ -12,7 +13,9 @@ use OCA\Olvid\Utils\Context\OlvidServer\LicenseKeyNotFoundException;
 use OCA\Olvid\Utils\Context\OlvidServer\MissingBotPermissionException;
 use OCA\Olvid\Utils\Context\OlvidServer\NetworkException;
 use OCA\Olvid\Utils\Context\OlvidServer\OlvidServerException;
+use OCP\App\IAppManager;
 use OCP\Http\Client\IClientService;
+use OCP\ServerVersion;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -25,6 +28,8 @@ class OlvidContextServer {
 		private readonly LoggerInterface $logger,
 		private readonly IClientService $clientService,
 		private readonly OlvidContextAppManager $olvidAppManager,
+		private readonly IAppManager $appManager,
+		private readonly ServerVersion $serverVersion,
 	) {
 	}
 
@@ -272,6 +277,10 @@ class OlvidContextServer {
 		if (!$jsonRequest->q) {
 			throw new InvalidRequestException();
 		}
+
+		// set current Nextcloud version and olvid app version
+		$jsonRequest->keycloakVersion = "nc-" . $this->serverVersion->getVersionString();
+		$jsonRequest->pluginVersion = $this->appManager->getAppVersion(Application::APP_ID);
 
 		try {
 			$client = $this->clientService->newClient();
