@@ -5,6 +5,7 @@ namespace OCA\Olvid\Cron;
 use Exception;
 use OCA\Olvid\Api\Constants;
 use OCA\Olvid\Utils\Context\OlvidContext;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\RandomUtil;
 use Psr\Log\LoggerInterface;
 
@@ -73,20 +74,20 @@ class OlvidDatabaseSynchronizationTask {
 				if (!$olvidUser->getSignedDetails()) {
 					$this->logger->error('OlvidDatabaseSynchronizationTask: syncAndValidateOlvidUsers: found enabled user with no signed details: ' . $userId);
 					$jsonUserDetails = $olvidUser->computeJsonUserDetails();
-					$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize()));
+					$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize(), SignatureType::TYPE_USER_DETAILS));
 				}
 				// else check user details signature is valid
 				else {
 					$verified = false;
 					try {
-						$verified = (bool)($this->context->signatory->verify($olvidUser->getSignedDetails()));
+						$verified = (bool)($this->context->signatory->verify($olvidUser->getSignedDetails(), SignatureType::TYPE_USER_DETAILS));
 					} catch (Exception) {
 					}
 
 					if (!$verified) {
 						$this->logger->error('OlvidDatabaseSynchronizationTask: syncAndValidateOlvidUsers: cannot parse signed user details, re-computing them: ' . $userId);
 						$jsonUserDetails = $olvidUser->computeJsonUserDetails();
-						$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize()));
+						$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize(), SignatureType::TYPE_USER_DETAILS));
 					}
 				}
 
@@ -180,7 +181,7 @@ class OlvidDatabaseSynchronizationTask {
 					$this->logger->error('OlvidDatabaseSynchronizationTask: syncAndValidateOlvidGroups: found an enabled group with no blob: ' . $groupId);
 					try {
 						$jsonGroupBlob = $olvidGroup->computeBlob($this->context->nextcloud->groupManager->getNextcloudGroupMemberIds($nextcloudGroup), $this->context);
-						$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize());
+						$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize(), SignatureType::TYPE_GROUP_BLOB);
 						$olvidGroup->setSignedGroupBlob($signedBlob);
 					} catch (Exception $e) {
 						$this->logger->error('OlvidDatabaseSynchronizationTask: syncAndValidateOlvidGroups: cannot compute group blob : ' . $groupId, ['exception' => $e]);

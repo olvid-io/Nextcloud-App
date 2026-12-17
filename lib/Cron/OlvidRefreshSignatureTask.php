@@ -3,6 +3,7 @@
 namespace OCA\Olvid\Cron;
 
 use OCA\Olvid\Utils\Context\OlvidContext;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCP\DB\Exception;
 use Psr\Log\LoggerInterface;
 
@@ -33,7 +34,7 @@ class OlvidRefreshSignatureTask {
 		$count = 0;
 		foreach ($allEnabledOlvidUsers as $olvidUser) {
 			$jsonUserDetails = $olvidUser->computeJsonUserDetails();
-			$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize()));
+			$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize(), SignatureType::TYPE_USER_DETAILS));
 			try {
 				$this->context->db->user->update($olvidUser);
 				++$count;
@@ -55,7 +56,7 @@ class OlvidRefreshSignatureTask {
 			$nextcloudGroup = $this->context->nextcloud->groupManager->get($olvidGroup->getGroupId());
 			if ($nextcloudGroup !== null) {
 				$jsonGroupBlob = $olvidGroup->computeBlob($this->context->nextcloud->groupManager->getNextcloudGroupMemberIds($nextcloudGroup), $this->context);
-				$olvidGroup->setSignedGroupBlob($this->context->signatory->sign($jsonGroupBlob->jsonSerialize()));
+				$olvidGroup->setSignedGroupBlob($this->context->signatory->sign($jsonGroupBlob->jsonSerialize(), SignatureType::TYPE_GROUP_BLOB));
 				try {
 					$this->context->db->group->update($olvidGroup);
 					++$count;

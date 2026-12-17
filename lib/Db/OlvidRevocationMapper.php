@@ -7,6 +7,7 @@ namespace OCA\Olvid\Db;
 use OCA\Olvid\Api\Constants;
 use OCA\Olvid\Models\JsonRevocationData;
 use OCA\Olvid\Utils\Context\OlvidContext;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\TimeUtil;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -127,7 +128,7 @@ class OlvidRevocationMapper extends QBMapper {
 		$revocationData->identity = $bytesIdentity;
 		$revocationData->revocationType = $revocationType;
 		$revocationData->timestamp = $currentTimestamp;
-		$signedRevocationData = $context->signatory->sign($revocationData->jsonSerialize());
+		$signedRevocationData = $context->signatory->sign($revocationData->jsonSerialize(), SignatureType::TYPE_REVOCATION);
 
 		// create or update revocation
 		$revocation = $this->getByUserIdAndBytesIdentityOrNull($userId, $bytesIdentity);

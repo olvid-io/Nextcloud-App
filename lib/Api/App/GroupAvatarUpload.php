@@ -7,6 +7,7 @@ namespace OCA\Olvid\Api\App;
 use OCA\Olvid\Api\Constants;
 use OCA\Olvid\Db\OlvidData;
 use OCA\Olvid\Utils\Context\OlvidContext;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\Encoded;
 use OCA\Olvid\Utils\RandomUtil;
 use OCA\Olvid\Utils\TimeUtil;
@@ -92,7 +93,7 @@ class GroupAvatarUpload {
 
 			// re-compute Olvid blob
 			$jsonGroupBlob = $olvidGroup->computeBlob($memberUserIds, $this->context);
-			$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize());
+			$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize(), SignatureType::TYPE_GROUP_BLOB);
 			$olvidGroup->setSignedGroupBlob($signedBlob);
 			$olvidGroup->setLastModificationTimestamp(TimeUtil::currentTimeMillis());
 			$this->context->db->group->update($olvidGroup);

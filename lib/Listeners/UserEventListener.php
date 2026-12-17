@@ -9,6 +9,7 @@ use OCA\Olvid\Models\JsonRevocationData;
 use OCA\Olvid\Utils\Context\OlvidContext;
 use OCA\Olvid\Utils\Context\OlvidServer\InvalidConfigurationException;
 use OCA\Olvid\Utils\Context\OlvidServer\OlvidServerException;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\TimeUtil;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\EventDispatcher\Event;
@@ -103,7 +104,7 @@ class UserEventListener implements IEventListener {
 
 					// update group blob
 					$jsonGroupBlob = $olvidGroup->computeBlob($this->context->nextcloud->groupManager->getNextcloudGroupMemberIds($nextcloudGroup), $this->context);
-					$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize());
+					$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize(), SignatureType::TYPE_GROUP_BLOB);
 					$olvidGroup->setSignedGroupBlob($signedBlob);
 					$olvidGroup->setLastModificationTimestamp(TimeUtil::currentTimeMillis());
 					$olvidGroup = $this->context->db->group->update($olvidGroup);

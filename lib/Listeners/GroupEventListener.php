@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Olvid\Listeners;
 
 use OCA\Olvid\Utils\Context\OlvidContext;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\TimeUtil;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\DB\Exception;
@@ -62,7 +63,7 @@ class GroupEventListener implements IEventListener {
 		// if group have no custom name we must change it, update blob and notify members
 		if ($olvidGroup->getDiscussionName() === null || trim($olvidGroup->getDiscussionName()) === '') {
 			$jsonGroupBlob = $olvidGroup->computeBlob($groupMemberIds, $this->context);
-			$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize());
+			$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize(), SignatureType::TYPE_GROUP_BLOB);
 			$olvidGroup->setSignedGroupBlob($signedBlob);
 			$olvidGroup->setLastModificationTimestamp(TimeUtil::currentTimeMillis());
 			$olvidGroup = $this->context->db->group->update($olvidGroup);
@@ -123,7 +124,7 @@ class GroupEventListener implements IEventListener {
 
 		// update group blob
 		$jsonGroupBlob = $olvidGroup->computeBlob($groupMemberIds, $this->context);
-		$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize());
+		$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize(), SignatureType::TYPE_GROUP_BLOB);
 		$olvidGroup->setSignedGroupBlob($signedBlob);
 		$olvidGroup->setLastModificationTimestamp(TimeUtil::currentTimeMillis());
 		$olvidGroup = $this->context->db->group->update($olvidGroup);
@@ -168,7 +169,7 @@ class GroupEventListener implements IEventListener {
 
 		// update group blob
 		$jsonGroupBlob = $olvidGroup->computeBlob($groupMemberIds, $this->context);
-		$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize());
+		$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize(), SignatureType::TYPE_GROUP_BLOB);
 		$olvidGroup->setSignedGroupBlob($signedBlob);
 		$olvidGroup->setLastModificationTimestamp(TimeUtil::currentTimeMillis());
 		$olvidGroup = $this->context->db->group->update($olvidGroup);

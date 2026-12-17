@@ -6,6 +6,7 @@ use OCA\Olvid\Db\OlvidGroup;
 use OCA\Olvid\Utils\Context\OlvidContext;
 use OCA\Olvid\Utils\Context\OlvidServer\InvalidConfigurationException;
 use OCA\Olvid\Utils\Context\OlvidServer\OlvidServerException;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\TimeUtil;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Http;
@@ -105,7 +106,7 @@ class GroupsUpdate {
 			 */
 			if ($olvidGroup->getEnabled()) {
 				$jsonGroupBlob = $olvidGroup->computeBlob($memberUserIds, $this->context);
-				$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize());
+				$signedBlob = $this->context->signatory->sign($jsonGroupBlob->jsonSerialize(), SignatureType::TYPE_GROUP_BLOB);
 				$olvidGroup->setSignedGroupBlob($signedBlob);
 				$olvidGroup->setLastModificationTimestamp(TimeUtil::currentTimeMillis());
 				$olvidGroup = $this->context->db->group->update($olvidGroup);

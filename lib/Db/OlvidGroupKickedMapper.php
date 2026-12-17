@@ -7,6 +7,7 @@ namespace OCA\Olvid\Db;
 use OCA\Olvid\Api\Constants;
 use OCA\Olvid\Models\JsonGroupMemberKickedData;
 use OCA\Olvid\Utils\Context\OlvidContext;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\TimeUtil;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -105,7 +106,7 @@ class OlvidGroupKickedMapper extends QBMapper {
 		$kickData->bytesGroupUid = $olvidGroup->getBytesGroupUid();
 		$kickData->base64Identity = base64_encode($bytesUserIdentity);
 		$kickData->timestamp = $currentTimestamp;
-		$signedKickData = $context->signatory->sign($kickData->jsonSerialize());
+		$signedKickData = $context->signatory->sign($kickData->jsonSerialize(), SignatureType::TYPE_GROUP_KICK);
 
 		$groupKick = $this->getByBytesGroupUidAndUserIdOrNull($olvidGroup->getBytesGroupUid(), $userId);
 

@@ -8,6 +8,7 @@ use Exception;
 use OCA\Olvid\Api\Constants;
 use OCA\Olvid\ResponseDefinitions;
 use OCA\Olvid\Utils\Context\OlvidServer\InvalidConfigurationException;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\RandomUtil;
 use OCA\Olvid\Utils\TimeUtil;
 use OCP\AppFramework\Http;
@@ -46,7 +47,7 @@ class Me extends AbstractAuthenticatedDeviceApiHandler {
 		$olvidUser->setFullSearchField($jsonUserDetails->computeFullSearchString());
 
 		// re-sign user details (compute or refresh them, they expire every	two months)
-		$signedDetails = $this->context->signatory->sign($jsonUserDetails->jsonSerialize());
+		$signedDetails = $this->context->signatory->sign($jsonUserDetails->jsonSerialize(), SignatureType::TYPE_USER_DETAILS);
 		$olvidUser->setSignedDetails($signedDetails);
 		$response[Constants::ME_RESPONSE_SIGNATURE] = $signedDetails;
 

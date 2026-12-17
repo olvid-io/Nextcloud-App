@@ -10,6 +10,7 @@ use OCA\Olvid\Models\JsonGroupBlob;
 use OCA\Olvid\Models\JsonGroupDetails;
 use OCA\Olvid\Models\JsonGroupMemberAndPermissions;
 use OCA\Olvid\Utils\Context\OlvidContext;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\RandomUtil;
 use OCA\Olvid\Utils\TimeUtil;
 use OCP\AppFramework\Db\Entity;
@@ -74,7 +75,9 @@ class OlvidGroup extends Entity implements \Stringable {
 
 	protected ?string $discussionDescription = null;
 
-	public function __construct() {
+	public function __construct(
+		public readonly OlvidUserMapper $olvidUserMapper,
+	) {
 		// Nextcloud group id
 		$this->addType('groupId', Types::STRING);
 		// Olvid group Uid as bytes
@@ -107,7 +110,7 @@ class OlvidGroup extends Entity implements \Stringable {
 		$previousMembers = [];
 		if ($this->getSignedGroupBlob()) {
 			try {
-				$decoded = $context->signatory->verify($this->getSignedGroupBlob());
+				$decoded = $context->signatory->verify($this->getSignedGroupBlob(), SignatureType::TYPE_GROUP_BLOB);
 				$originalBlob = JsonGroupBlob::fromArray((array)$decoded, $this->getGroupId());
 				foreach ($originalBlob->groupMembersAndPermissions as $prev) {
 					if ($prev->keycloakUserId !== null) {
@@ -116,6 +119,8 @@ class OlvidGroup extends Entity implements \Stringable {
 				}
 			} catch (ReflectionException) {
 				// corrupt or expired blob — start fresh, no previous members to reuse
+			} catch (\Exception) {
+				// invalid blob, recompute it
 			}
 		}
 
@@ -138,8 +143,10 @@ class OlvidGroup extends Entity implements \Stringable {
 			$signedUserDetails = $olvidUserMember->getSignedDetails();
 			if ($signedUserDetails === null) {
 				$jsonUserDetails = $olvidUserMember->computeJsonUserDetails();
-				$signedUserDetails = $context->signatory->sign($jsonUserDetails->jsonSerialize());
+				$signedUserDetails = $context->signatory->sign($jsonUserDetails->jsonSerialize(), SignatureType::TYPE_USER_DETAILS);
 				$olvidUserMember->setSignedDetails($signedUserDetails);
+				// update signed details in db to avoid recomputing each time
+				$this->olvidUserMapper->updateNoFail($olvidUserMember);
 			}
 
 			$groupMembersAndPermissions[] = new JsonGroupMemberAndPermissions(

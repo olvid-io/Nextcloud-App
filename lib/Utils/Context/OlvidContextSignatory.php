@@ -12,7 +12,20 @@ use OCP\IUser;
 use Psr\Log\LoggerInterface;
 use stdClass;
 
+enum SignatureType: string {
+	case TYPE_USER_DETAILS = 'olvid-user-details';
+	case TYPE_TRANSFER_PROOF = 'olvid-transfer-proof';
+	case TYPE_REVOCATION = 'olvid-revocation';
+	case TYPE_GROUP_BLOB = 'olvid-group-blob';
+	case TYPE_GROUP_DELETION = 'olvid-group-deletion';
+	case TYPE_GROUP_KICK = 'olvid-group-kick';
+
+	// this is a nextcloud specific type for bearer tokens (default value)
+	case TYPE_BEARER_TOKEN = 'JWT';
+}
+
 class OlvidContextSignatory {
+
 	private ?string $cachedKeyId = null;
 
 	private ?string $cachedKeyType = null;
@@ -27,12 +40,21 @@ class OlvidContextSignatory {
 	) {
 	}
 
-	public function verify(string $jwt): stdClass {
-		return JWT::decode($jwt, $this->getCachedPublicKey());
+	/**
+	 * @throws Exception
+	 */
+	public function verify(string $jwt, SignatureType $type): stdClass {
+		$headers = new StdClass();
+		$decoded = JWT::decode($jwt, $this->getCachedPublicKey(), $headers);
+		// if typ is set, check its value, else ignore the check (backward compatibility)
+		if (isset($headers->typ) && (!is_string($headers->typ) || $headers->typ !== $type->value)) {
+			throw new Exception('Invalid jwt typ: ' . $headers->typ);
+		}
+		return $decoded;
 	}
 
-	public function sign(array $jsonPayload): string {
-		return JWT::encode($jsonPayload, $this->getCachedPrivateKey(), $this->getCachedKeyType(), $this->getCachedKeyId());
+	public function sign(array $jsonPayload, SignatureType $type): string {
+		return JWT::encode($jsonPayload, $this->getCachedPrivateKey(), $this->getCachedKeyType(), $this->getCachedKeyId(), ['typ' => $type->value]);
 	}
 
 	/*
@@ -48,9 +70,8 @@ class OlvidContextSignatory {
 			'sub' => $userId,
 			'iat' => $now,
 			'exp' => $now + $expiresInS,
-			'type' => 'session'
 		];
-		$accessToken = $this->sign($payload);
+		$accessToken = $this->sign($payload, SignatureType::TYPE_BEARER_TOKEN);
 		return [
 			'access_token' => $accessToken,
 			'expires_in' => $expiresInS,
@@ -66,21 +87,22 @@ class OlvidContextSignatory {
 	 * @throws Exception
 	 */
 	public function verifyBearerToken(string $bearerToken, OlvidContext $context): IUser {
-		// decode token and check type
-		$decodedToken = JWT::decode($bearerToken, $this->getCachedPublicKey());
+		// decode jwt token
+		$headers = new stdClass();
+		$decodedToken = JWT::decode($bearerToken, $this->getCachedPublicKey(), $headers);
+
+		// check jwt typ field
+		// if typ is set, check its value, else ignore the check (backward compatibility)
+		if (isset($headers->typ) && (!is_string($headers->typ) || $headers->typ !== SignatureType::TYPE_BEARER_TOKEN->value)) {
+			throw new Exception('Invalid token type: ' . $headers->typ);
+		}
 
 		// check required claims are present and well typed
-		if (!isset($decodedToken->type, $decodedToken->sub, $decodedToken->iat, $decodedToken->exp)
-			|| !is_string($decodedToken->type)
+		if (!isset($decodedToken->sub, $decodedToken->iat, $decodedToken->exp)
 			|| !is_string($decodedToken->sub)
 			|| !is_int($decodedToken->iat)
 			|| !is_int($decodedToken->exp)) {
-			throw new Exception('Invalid token: missing or malformed claims.');
-		}
-
-		// check token type
-		if ($decodedToken->type !== 'session') {
-			throw new Exception(sprintf("Invalid token type: '%s'.", $decodedToken->type));
+			throw new Exception('Invalid token: missing or malformed claims.: ' . $bearerToken);
 		}
 
 		// check user exists (in nextcloud)

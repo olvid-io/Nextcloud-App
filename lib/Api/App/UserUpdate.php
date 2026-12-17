@@ -3,6 +3,7 @@
 namespace OCA\Olvid\Api\App;
 
 use OCA\Olvid\Utils\Context\OlvidContext;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\DB\Exception;
@@ -59,7 +60,7 @@ class UserUpdate {
 
 		// re-compute details and sign them
 		$userDetails = $olvidUser->computeJsonUserDetails();
-		$olvidUser->setSignedDetails($this->context->signatory->sign($userDetails->jsonSerialize()));
+		$olvidUser->setSignedDetails($this->context->signatory->sign($userDetails->jsonSerialize(), SignatureType::TYPE_USER_DETAILS));
 
 		// update full search field
 		$olvidUser->setFullSearchField($userDetails->computeFullSearchString());

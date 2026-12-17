@@ -10,6 +10,7 @@ use OCA\Olvid\AppInfo\Application;
 use OCA\Olvid\Models\JsonRevocationData;
 use OCA\Olvid\ResponseDefinitions;
 use OCA\Olvid\Utils\Context\OlvidServer\InvalidConfigurationException;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\TimeUtil;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Http;
@@ -102,7 +103,7 @@ class PutKey extends AbstractAuthenticatedDeviceApiHandler {
 
 				// sign user details and store them
 				$jsonUserDetails = $olvidUser->computeJsonUserDetails();
-				$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize()));
+				$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize(), SignatureType::TYPE_USER_DETAILS));
 
 				// save user in database
 				$olvidUser = $this->context->db->user->update($olvidUser);
@@ -123,7 +124,7 @@ class PutKey extends AbstractAuthenticatedDeviceApiHandler {
 					try {
 						// re-compute group blob and save in db
 						$jsonGroupBlob = $olvidGroup->computeBlob($this->context->nextcloud->groupManager->getNextcloudGroupMemberIds($nextcloudGroup), $this->context);
-						$olvidGroup->setSignedGroupBlob($this->context->signatory->sign($jsonGroupBlob->jsonSerialize()));
+						$olvidGroup->setSignedGroupBlob($this->context->signatory->sign($jsonGroupBlob->jsonSerialize(), SignatureType::TYPE_GROUP_BLOB));
 						$olvidGroup->setLastModificationTimestamp(TimeUtil::currentTimeMillis());
 						$this->context->db->group->update($olvidGroup);
 					} catch (Exception $e) {
@@ -152,7 +153,7 @@ class PutKey extends AbstractAuthenticatedDeviceApiHandler {
 
 				// sign user details and store them
 				$jsonUserDetails = $olvidUser->computeJsonUserDetails();
-				$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize()));
+				$olvidUser->setSignedDetails($this->context->signatory->sign($jsonUserDetails->jsonSerialize(), SignatureType::TYPE_USER_DETAILS));
 				$olvidUser = $this->context->db->user->update($olvidUser);
 			}
 			// new and previous identity are different,

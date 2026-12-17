@@ -7,6 +7,7 @@ namespace OCA\Olvid\Db;
 use OCA\Olvid\Api\Constants;
 use OCA\Olvid\Models\JsonGroupDeletionData;
 use OCA\Olvid\Utils\Context\OlvidContext;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\TimeUtil;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -91,7 +92,7 @@ class OlvidGroupDeletionMapper extends QBMapper {
 		$deletionData = new JsonGroupDeletionData();
 		$deletionData->bytesGroupUid = $olvidGroup->getBytesGroupUid();
 		$deletionData->timestamp = $currentTimestamp;
-		$signedDeletionData = $context->signatory->sign($deletionData->jsonSerialize());
+		$signedDeletionData = $context->signatory->sign($deletionData->jsonSerialize(), SignatureType::TYPE_GROUP_DELETION);
 
 		$groupDeletion = $this->getByBytesGroupUidOrNull($olvidGroup->getBytesGroupUid());
 		// create a new deletion

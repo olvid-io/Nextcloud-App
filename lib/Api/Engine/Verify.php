@@ -8,6 +8,7 @@ use Exception;
 use OCA\Olvid\Api\Constants;
 use OCA\Olvid\Http\BinaryResponse;
 use OCA\Olvid\Models\JsonUserDetails;
+use OCA\Olvid\Utils\Context\SignatureType;
 use OCA\Olvid\Utils\Encoded;
 
 /**
@@ -39,7 +40,7 @@ class Verify extends AbstractEngineApiHandler {
 
 		// Verify JWT and check identity
 		try {
-			$decodedPayload = $this->context->signatory->verify($signature);
+			$decodedPayload = $this->context->signatory->verify($signature, SignatureType::TYPE_USER_DETAILS);
 			$jsonUserDetails = JsonUserDetails::fromArray((array)$decodedPayload);
 			/** @noinspection PhpConditionAlreadyCheckedInspection */
 			if ($jsonUserDetails?->id === null || $jsonUserDetails?->base64Identity === null) {
