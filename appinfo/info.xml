@@ -43,6 +43,7 @@
 	</repair-steps>
 	<commands>
 		<command>OCA\Olvid\Command\SyncCommand</command>
+		<command>OCA\Olvid\Command\ResignCommand</command>
 	</commands>
 	<settings>
 		<admin>OCA\Olvid\Settings\Admin</admin>

@@ -53,6 +53,12 @@ class OlvidContextSignatory {
 		return $decoded;
 	}
 
+	// used temporarily to refresh signatures after migration to use of 'typ' field
+	public function verifyIgnoreTyp(string $jwt): stdClass {
+		$headers = new StdClass();
+		return JWT::decode($jwt, $this->getCachedPublicKey(), $headers);
+	}
+
 	public function sign(array $jsonPayload, SignatureType $type): string {
 		return JWT::encode($jsonPayload, $this->getCachedPrivateKey(), $this->getCachedKeyType(), $this->getCachedKeyId(), ['typ' => $type->value]);
 	}

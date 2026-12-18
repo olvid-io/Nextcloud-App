@@ -75,9 +75,7 @@ class OlvidGroup extends Entity implements \Stringable {
 
 	protected ?string $discussionDescription = null;
 
-	public function __construct(
-		public readonly OlvidUserMapper $olvidUserMapper,
-	) {
+	public function __construct() {
 		// Nextcloud group id
 		$this->addType('groupId', Types::STRING);
 		// Olvid group Uid as bytes
@@ -146,7 +144,7 @@ class OlvidGroup extends Entity implements \Stringable {
 				$signedUserDetails = $context->signatory->sign($jsonUserDetails->jsonSerialize(), SignatureType::TYPE_USER_DETAILS);
 				$olvidUserMember->setSignedDetails($signedUserDetails);
 				// update signed details in db to avoid recomputing each time
-				$this->olvidUserMapper->updateNoFail($olvidUserMember);
+				$context->db->user->updateNoFail($olvidUserMember);
 			}
 
 			$groupMembersAndPermissions[] = new JsonGroupMemberAndPermissions(
