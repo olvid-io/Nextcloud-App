@@ -97,11 +97,8 @@ class ResignCommand extends Command {
 	private function refreshGroupKickSignature(ConsoleLogger $logger): void {
 		foreach ($this->context->db->groupKicked->getAll() as $olvidGroupKick) {
 			try {
-				$previousKickData = $this->context->signatory->verifyIgnoreTyp($olvidGroupKick->getSignedKick());
-				$kickData = new JsonGroupMemberKickedData();
-				$kickData->bytesGroupUid = $olvidGroupKick->getBytesGroupUid();
-				$kickData->base64Identity = $previousKickData->base64Identity;
-				$kickData->timestamp = $olvidGroupKick->getTimestamp();
+				$decodedSignature = $this->context->signatory->verifyIgnoreTyp($olvidGroupKick->getSignedKick());
+				$kickData = JsonGroupMemberKickedData::fromArray((array)$decodedSignature);
 				$olvidGroupKick->setSignedKick($this->context->signatory->sign($kickData->jsonSerialize(), SignatureType::TYPE_GROUP_KICK));
 				$this->context->db->groupKicked->update($olvidGroupKick);
 			} catch (Throwable $e) {
